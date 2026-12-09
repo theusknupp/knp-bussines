@@ -13,6 +13,7 @@ export const routes: Routes = [
     path: '',
     component: ShellLayoutComponent,
     children: [
+      // Módulo Gerenciamento Pessoal (restrito a usuários logados)
       {
         path: 'dashboard',
         canActivate: [authGuard],
@@ -69,10 +70,9 @@ export const routes: Routes = [
             (m) => m.ShoppingComponent
           ),
       },
-      // Módulo Gerenciamento Profissional
+      // Módulo Gerenciamento Profissional (exibição pública; alterações apenas logado)
       {
         path: 'tarefas-dashboard',
-        canActivate: [authGuard],
         loadComponent: () =>
           import('./features/tasks-dashboard/tasks-dashboard.component').then(
             (m) => m.TasksDashboardComponent
@@ -80,7 +80,6 @@ export const routes: Routes = [
       },
       {
         path: 'tarefas',
-        // Aberta para visualização pública (somente leitura quando não autenticado)
         loadComponent: () =>
           import('./features/tasks/tasks.component').then(
             (m) => m.TasksComponent
@@ -88,7 +87,6 @@ export const routes: Routes = [
       },
       {
         path: 'tarefas-categorias',
-        canActivate: [authGuard],
         loadComponent: () =>
           import('./features/task-categories/task-categories.component').then(
             (m) => m.TaskCategoriesComponent
@@ -96,7 +94,6 @@ export const routes: Routes = [
       },
       {
         path: 'pomodoro',
-        canActivate: [authGuard],
         loadComponent: () =>
           import('./features/pomodoro/pomodoro.component').then(
             (m) => m.PomodoroComponent

@@ -2,7 +2,6 @@ import { Component, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { SupabaseService } from '../../../core/services/supabase.service';
-import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-topbar',
@@ -10,29 +9,21 @@ import { ThemeService } from '../../../core/services/theme.service';
   template: `
     <header class="topbar">
       <div class="topbar-left">
-        @if (auth.isAuthenticated()) {
-          <button
-            type="button"
-            class="btn btn-secondary menu-toggle"
-            aria-label="Abrir menu de navegação"
-            (click)="menuToggle.emit()"
-          >
-            <i class="bi bi-list"></i>
-          </button>
+        <button
+          type="button"
+          class="btn btn-secondary menu-toggle"
+          aria-label="Abrir menu de navegação"
+          (click)="menuToggle.emit()"
+        >
+          <i class="bi bi-list"></i>
+        </button>
 
-          <div class="topbar-title-group">
-            <span class="topbar-eyebrow">Pessoal & Profissional</span>
-            <strong class="topbar-brand-mobile">Knp Bussines</strong>
-          </div>
-        } @else {
-          <div class="public-brand">
-            <span class="public-brand-mark">
-              <i class="bi bi-wallet2"></i>
-            </span>
-            <strong>Knp Bussines</strong>
-            <span class="badge badge-neutral">Exibição Pública</span>
-          </div>
-        }
+        <div class="topbar-title-group">
+          <span class="topbar-eyebrow">
+            {{ auth.isAuthenticated() ? 'Pessoal & Profissional' : 'Gerenciamento Profissional' }}
+          </span>
+          <strong class="topbar-brand-mobile">Knp Bussines</strong>
+        </div>
       </div>
 
       <div class="topbar-right">
@@ -49,18 +40,10 @@ import { ThemeService } from '../../../core/services/theme.service';
             RLS Ativo
           </span>
         } @else {
-          <button
-            type="button"
-            class="btn btn-secondary btn-icon"
-            aria-label="Alternar modo escuro"
-            (click)="theme.toggle()"
-          >
-            <i
-              class="bi"
-              [class.bi-moon-stars]="!theme.isDark()"
-              [class.bi-sun]="theme.isDark()"
-            ></i>
-          </button>
+          <span class="badge badge-meal">
+            <i class="bi bi-eye"></i>
+            Somente leitura
+          </span>
           <a routerLink="/auth" class="btn btn-primary btn-sm">
             <i class="bi bi-box-arrow-in-right"></i>
             <span>Entrar</span>
@@ -120,29 +103,6 @@ import { ThemeService } from '../../../core/services/theme.service';
       color: var(--text-strong);
     }
 
-    .public-brand {
-      display: flex;
-      align-items: center;
-      gap: 0.625rem;
-
-      strong {
-        font-family: var(--font-display);
-        font-size: 1.05rem;
-        color: var(--text-strong);
-      }
-    }
-
-    .public-brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background-color: var(--accent-primary);
-      color: var(--accent-contrast);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
     .topbar-right {
       display: flex;
       align-items: center;
@@ -177,6 +137,5 @@ import { ThemeService } from '../../../core/services/theme.service';
 export class TopbarComponent {
   readonly auth = inject(AuthService);
   readonly supabase = inject(SupabaseService);
-  readonly theme = inject(ThemeService);
   readonly menuToggle = output<void>();
 }

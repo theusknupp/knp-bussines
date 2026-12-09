@@ -15,13 +15,17 @@ interface NavItem {
   template: `
     <aside class="sidebar" [class.sidebar--open]="isOpen()">
       <div class="sidebar-header">
-        <a routerLink="/dashboard" class="brand" (click)="closeRequested.emit()">
+        <a
+          [routerLink]="auth.isAuthenticated() ? '/dashboard' : '/tarefas-dashboard'"
+          class="brand"
+          (click)="closeRequested.emit()"
+        >
           <span class="brand-mark">
             <i class="bi bi-wallet2"></i>
           </span>
           <div class="brand-text">
             <strong>Knp Bussines</strong>
-            <span>Pessoal & Profissional</span>
+            <span>{{ auth.isAuthenticated() ? 'Pessoal & Profissional' : 'Gerenciamento Profissional' }}</span>
           </div>
         </a>
 
@@ -36,41 +40,44 @@ interface NavItem {
       </div>
 
       <nav class="sidebar-nav" aria-label="Navegação principal">
-        <!-- Módulo: Gerenciamento Pessoal -->
-        <button
-          type="button"
-          class="nav-group-toggle"
-          [attr.aria-expanded]="personalOpen()"
-          (click)="personalOpen.set(!personalOpen())"
-        >
-          <span>Gerenciamento Pessoal</span>
-          <i
-            class="bi"
-            [class.bi-chevron-down]="personalOpen()"
-            [class.bi-chevron-right]="!personalOpen()"
-          ></i>
-        </button>
+        @if (auth.isAuthenticated()) {
+          <!-- Módulo: Gerenciamento Pessoal -->
+          <button
+            type="button"
+            class="nav-group-toggle"
+            [attr.aria-expanded]="personalOpen()"
+            (click)="personalOpen.set(!personalOpen())"
+          >
+            <span>Gerenciamento Pessoal</span>
+            <i
+              class="bi"
+              [class.bi-chevron-down]="personalOpen()"
+              [class.bi-chevron-right]="!personalOpen()"
+            ></i>
+          </button>
 
-        @if (personalOpen()) {
-          <div class="nav-group-items">
-            @for (item of personalItems; track item.route) {
-              <a
-                [routerLink]="item.route"
-                routerLinkActive="nav-link--active"
-                class="nav-link"
-                (click)="closeRequested.emit()"
-              >
-                <i class="bi" [class]="item.icon"></i>
-                <span>{{ item.label }}</span>
-              </a>
-            }
-          </div>
+          @if (personalOpen()) {
+            <div class="nav-group-items">
+              @for (item of personalItems; track item.route) {
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="nav-link--active"
+                  class="nav-link"
+                  (click)="closeRequested.emit()"
+                >
+                  <i class="bi" [class]="item.icon"></i>
+                  <span>{{ item.label }}</span>
+                </a>
+              }
+            </div>
+          }
         }
 
         <!-- Módulo: Gerenciamento Profissional -->
         <button
           type="button"
-          class="nav-group-toggle nav-group-toggle--spaced"
+          class="nav-group-toggle"
+          [class.nav-group-toggle--spaced]="auth.isAuthenticated()"
           [attr.aria-expanded]="professionalOpen()"
           (click)="professionalOpen.set(!professionalOpen())"
         >
@@ -120,19 +127,26 @@ interface NavItem {
           </span>
         </button>
 
-        <div class="user-card">
-          <div class="user-avatar" aria-hidden="true">
-            {{ auth.userName().charAt(0).toUpperCase() }}
+        @if (auth.isAuthenticated()) {
+          <div class="user-card">
+            <div class="user-avatar" aria-hidden="true">
+              {{ auth.userName().charAt(0).toUpperCase() }}
+            </div>
+            <div class="user-info">
+              <strong class="user-name">{{ auth.userName() }}</strong>
+              <span class="user-email">{{ auth.userEmail() }}</span>
+            </div>
           </div>
-          <div class="user-info">
-            <strong class="user-name">{{ auth.userName() }}</strong>
-            <span class="user-email">{{ auth.userEmail() }}</span>
-          </div>
-        </div>
-        <button type="button" class="btn btn-secondary logout-btn" (click)="auth.signOut()">
-          <i class="bi bi-box-arrow-right"></i>
-          <span>Sair da conta</span>
-        </button>
+          <button type="button" class="btn btn-secondary logout-btn" (click)="auth.signOut()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sair da conta</span>
+          </button>
+        } @else {
+          <a routerLink="/auth" class="btn btn-primary logout-btn" (click)="closeRequested.emit()">
+            <i class="bi bi-box-arrow-in-right"></i>
+            <span>Entrar para editar</span>
+          </a>
+        }
       </div>
     </aside>
   `,

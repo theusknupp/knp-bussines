@@ -90,9 +90,9 @@ import { SupabaseService } from '../../core/services/supabase.service';
         </form>
 
         <div class="public-link-box">
-          <a routerLink="/tarefas" class="btn btn-secondary submit-btn">
-            <i class="bi bi-check2-square"></i>
-            <span>Visualizar Tarefas (Somente leitura)</span>
+          <a routerLink="/tarefas-dashboard" class="btn btn-secondary submit-btn">
+            <i class="bi bi-kanban"></i>
+            <span>Gerenciamento Profissional (Somente leitura)</span>
           </a>
         </div>
       </div>

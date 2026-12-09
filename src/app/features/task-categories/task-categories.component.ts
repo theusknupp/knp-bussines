@@ -1,11 +1,13 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TaskCategory } from '../../core/models/tasks.models';
+import { AuthService } from '../../core/services/auth.service';
 import { TasksService } from '../../core/services/tasks.service';
 
 @Component({
   selector: 'app-task-categories',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <section class="page-container">
       <header class="page-header">
@@ -16,11 +18,23 @@ import { TasksService } from '../../core/services/tasks.service';
           </p>
         </div>
 
-        <button type="button" class="btn btn-primary" (click)="openCreate()">
-          <i class="bi bi-plus-lg"></i>
-          <span>Nova Categoria</span>
-        </button>
+        @if (canEdit()) {
+          <button type="button" class="btn btn-primary" (click)="openCreate()">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nova Categoria</span>
+          </button>
+        }
       </header>
+
+      @if (!canEdit()) {
+        <div class="alert alert-warning" role="status">
+          <i class="bi bi-eye"></i>
+          <div>
+            <strong>Modo somente leitura:</strong> esta tela é aberta para visualização.
+            <a routerLink="/auth" class="inline-login-link">Faça login</a> para criar, editar ou excluir categorias.
+          </div>
+        </div>
+      }
 
       @if (tasksService.error()) {
         <div class="alert alert-error" role="alert">
@@ -36,10 +50,12 @@ import { TasksService } from '../../core/services/tasks.service';
       } @else if (tasksService.categories().length === 0) {
         <div class="card empty-state">
           <i class="bi bi-folder2-open"></i>
-          <p>Nenhuma categoria de tarefa cadastrada. Crie categorias como Desenvolvimento, Clientes, Reuniões ou Estudos.</p>
-          <button type="button" class="btn btn-primary" (click)="openCreate()">
-            Criar Categoria
-          </button>
+          <p>Nenhuma categoria de tarefa cadastrada.</p>
+          @if (canEdit()) {
+            <button type="button" class="btn btn-primary" (click)="openCreate()">
+              Criar Categoria
+            </button>
+          }
         </div>
       } @else {
         <div class="categories-grid">
@@ -62,30 +78,32 @@ import { TasksService } from '../../core/services/tasks.service';
                 </div>
               </div>
 
-              <div class="category-actions">
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-icon"
-                  aria-label="Editar categoria"
-                  (click)="openEdit(cat)"
-                >
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-danger-ghost btn-icon"
-                  aria-label="Excluir categoria"
-                  (click)="removeCategory(cat)"
-                >
-                  <i class="bi bi-trash3"></i>
-                </button>
-              </div>
+              @if (canEdit()) {
+                <div class="category-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-icon"
+                    aria-label="Editar categoria"
+                    (click)="openEdit(cat)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-danger-ghost btn-icon"
+                    aria-label="Excluir categoria"
+                    (click)="removeCategory(cat)"
+                  >
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              }
             </article>
           }
         </div>
       }
 
-      @if (modalOpen()) {
+      @if (modalOpen() && canEdit()) {
         <div class="modal-backdrop" (click)="closeModal()">
           <div class="modal-panel" (click)="$event.stopPropagation()">
             <div class="modal-header">
@@ -282,11 +300,20 @@ import { TasksService } from '../../core/services/tasks.service';
         color: var(--accent-contrast);
       }
     }
+
+    .inline-login-link {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }
   `,
 })
 export class TaskCategoriesComponent implements OnInit {
+  private readonly auth = inject(AuthService);
   readonly tasksService = inject(TasksService);
   private readonly fb = inject(FormBuilder);
+
+  readonly canEdit = this.auth.isAuthenticated;
 
   readonly modalOpen = signal<boolean>(false);
   readonly editingId = signal<string | null>(null);
@@ -329,12 +356,14 @@ export class TaskCategoriesComponent implements OnInit {
   }
 
   openCreate(): void {
+    if (!this.canEdit()) return;
     this.editingId.set(null);
     this.form.reset({ name: '', color: '#0f766e', icon: 'bi-kanban' });
     this.modalOpen.set(true);
   }
 
   openEdit(cat: TaskCategory): void {
+    if (!this.canEdit()) return;
     this.editingId.set(cat.id);
     this.form.reset({
       name: cat.name,
@@ -349,7 +378,7 @@ export class TaskCategoriesComponent implements OnInit {
   }
 
   async save(): Promise<void> {
-    if (this.form.invalid) {
+    if (!this.canEdit() || this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
@@ -371,6 +400,7 @@ export class TaskCategoriesComponent implements OnInit {
   }
 
   async removeCategory(cat: TaskCategory): Promise<void> {
+    if (!this.canEdit()) return;
     await this.tasksService.deleteCategory(cat.id);
   }
 }

@@ -1,6 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
 
@@ -9,22 +8,20 @@ import { TopbarComponent } from '../topbar/topbar.component';
   imports: [RouterOutlet, SidebarComponent, TopbarComponent],
   template: `
     <div class="shell">
-      @if (auth.isAuthenticated()) {
-        <app-sidebar
-          [isOpen]="mobileMenuOpen()"
-          (closeRequested)="mobileMenuOpen.set(false)"
-        />
+      <app-sidebar
+        [isOpen]="mobileMenuOpen()"
+        (closeRequested)="mobileMenuOpen.set(false)"
+      />
 
-        @if (mobileMenuOpen()) {
-          <div
-            class="shell-backdrop"
-            aria-hidden="true"
-            (click)="mobileMenuOpen.set(false)"
-          ></div>
-        }
+      @if (mobileMenuOpen()) {
+        <div
+          class="shell-backdrop"
+          aria-hidden="true"
+          (click)="mobileMenuOpen.set(false)"
+        ></div>
       }
 
-      <div class="shell-main" [class.shell-main--public]="!auth.isAuthenticated()">
+      <div class="shell-main">
         <app-topbar (menuToggle)="mobileMenuOpen.set(!mobileMenuOpen())" />
         <main class="shell-content">
           <router-outlet />
@@ -42,10 +39,6 @@ import { TopbarComponent } from '../topbar/topbar.component';
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-
-      &--public {
-        margin-left: 0;
-      }
     }
 
     .shell-content {
@@ -80,6 +73,5 @@ import { TopbarComponent } from '../topbar/topbar.component';
   `,
 })
 export class ShellLayoutComponent {
-  readonly auth = inject(AuthService);
   readonly mobileMenuOpen = signal<boolean>(false);
 }

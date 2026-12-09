@@ -21,6 +21,7 @@ import {
   PieController,
   Tooltip,
 } from 'chart.js';
+import { AuthService } from '../../core/services/auth.service';
 import { TasksService } from '../../core/services/tasks.service';
 import { ThemeService } from '../../core/services/theme.service';
 
@@ -50,9 +51,19 @@ Chart.register(
 
         <a routerLink="/tarefas" class="btn btn-primary">
           <i class="bi bi-check2-square"></i>
-          <span>Gerenciar Tarefas</span>
+          <span>{{ canEdit() ? 'Gerenciar Tarefas' : 'Ver Tarefas' }}</span>
         </a>
       </header>
+
+      @if (!canEdit()) {
+        <div class="alert alert-warning" role="status">
+          <i class="bi bi-eye"></i>
+          <div>
+            <strong>Modo somente leitura:</strong> esta tela é aberta para visualização.
+            <a routerLink="/auth" class="inline-login-link">Faça login</a> para alterar tarefas ou iniciar ciclos Pomodoro.
+          </div>
+        </div>
+      }
 
       @if (tasksService.error()) {
         <div class="alert alert-error" role="alert">
@@ -154,7 +165,7 @@ Chart.register(
           </div>
           <a routerLink="/pomodoro" class="btn btn-secondary btn-sm">
             <i class="bi bi-stopwatch"></i>
-            <span>Iniciar Pomodoro</span>
+            <span>{{ canEdit() ? 'Iniciar Pomodoro' : 'Ver Pomodoro' }}</span>
           </a>
         </div>
 
@@ -319,6 +330,12 @@ Chart.register(
       font-size: 0.8125rem;
     }
 
+    .inline-login-link {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
     @media (max-width: 1100px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -339,9 +356,12 @@ Chart.register(
   `,
 })
 export class TasksDashboardComponent implements OnInit {
+  private readonly auth = inject(AuthService);
   readonly tasksService = inject(TasksService);
   readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly canEdit = this.auth.isAuthenticated;
 
   private readonly statusCanvas =
     viewChild<ElementRef<HTMLCanvasElement>>('statusCanvas');

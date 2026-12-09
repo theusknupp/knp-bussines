@@ -44,14 +44,13 @@ src/app/
 - **Relatórios e Metas (`/relatorios`)**: DRE Pessoal estruturado da Conta Principal + informativo de VA + criação de metas, aportes, rendimentos e estorno automático via trigger.
 - **Lista de Compras (`/lista-compras`)**: Checklist otimizado para celular com persistência imediata.
 
-### Gerenciamento Profissional
-- **Tarefas (`/tarefas`) — Acesso Público (Somente Leitura) / Edição Logado**:
-  - Visitantes não autenticados visualizam a tela `/tarefas` em modo somente leitura (sem exibição do menu lateral ou botões de alteração).
-  - Usuários autenticados podem criar, editar, excluir, alterar status (`Concluído`, `Em andamento`, `Pendente usuário`, `Aguardando`, `Cancelado`), gerenciar subtarefas, definir **Alta prioridade** e registrar anotações.
-  - Alternância entre visão em **Lista** e **Quadros (Kanban)** com filtros por busca, categoria e data.
-- **Dashboard de Tarefas (`/tarefas-dashboard`)** *(Requer Login)*: Métricas por status, gráfico de distribuição, volume por categoria e lista de alta prioridade em aberto.
-- **Categorias de Tarefas (`/tarefas-categorias`)** *(Requer Login)*: CRUD de categorias com cor e ícone.
-- **Pomodoro (`/pomodoro`)** *(Requer Login)*: Cronômetro persistente entre rotas com ciclos configuráveis (*Foco*, *Pausa Curta*, *Pausa Longa*), vínculo opcional a uma tarefa e registro das sessões em `pomodoro_sessions`.
+### Gerenciamento Profissional *(Exibição Pública Somente Leitura / Edição Apenas Logado)*
+- Visitantes **não autenticados** visualizam apenas o menu de **Gerenciamento Profissional** (sem acesso ao *Gerenciamento Pessoal*), com todas as telas abaixo em modo **somente leitura**.
+- Usuários **autenticados** têm acesso completo a criação, edição, exclusão e controle do Pomodoro:
+  - **Dashboard de Tarefas (`/tarefas-dashboard`)**: Métricas por status, gráfico de distribuição, volume por categoria e lista de alta prioridade em aberto.
+  - **Tarefas (`/tarefas`)**: Alternância entre **Lista** e **Quadros (Kanban)**, filtros por busca, categoria e data, status (`Concluído`, `Em andamento`, `Pendente usuário`, `Aguardando`, `Cancelado`), subtarefas, **Alta prioridade** e anotações.
+  - **Categorias de Tarefas (`/tarefas-categorias`)**: CRUD de categorias com cor e ícone.
+  - **Pomodoro (`/pomodoro`)**: Cronômetro persistente entre rotas com ciclos configuráveis (*Foco*, *Pausa Curta*, *Pausa Longa*), vínculo opcional a uma tarefa e registro das sessões em `pomodoro_sessions`.
 
 ### Tema Claro & Modo Escuro
 - Alternância via switch **Modo escuro** no menu lateral (ou botão no cabeçalho público), persistida em `localStorage` (`knp_bussines_theme`) e aplicada aos componentes e gráficos Chart.js.
@@ -65,8 +64,8 @@ Os scripts SQL ficam em `supabase/`:
 - [tasks_migration.sql](file:///E:/Workspace/financeiro-dashboard/supabase/tasks_migration.sql): Script incremental para quem já executou o schema financeiro anterior (adiciona `task_categories`, `tasks`, `task_subtasks`, `pomodoro_sessions` e atualiza a RPC `get_dashboard_summary` para somar despesas da categoria `Investimentos` em *Rendimentos de Metas*).
 
 ### Segurança (RLS)
-- Tabelas financeiras e `pomodoro_sessions`: acesso (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) restrito a `auth.uid() = user_id`.
-- `task_categories`, `tasks` e `task_subtasks`: leitura pública (`FOR SELECT USING (true)`) para exibição aberta em `/tarefas`; gravação/alteração/exclusão restrita a `auth.uid() = user_id`.
+- Tabelas financeiras (`categories`, `transactions`, `goals`, `goal_deposits`, `shopping_items`): acesso (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) restrito a `auth.uid() = user_id`.
+- Tabelas profissionais (`task_categories`, `tasks`, `task_subtasks`, `pomodoro_sessions`): leitura pública (`FOR SELECT USING (true)`) para exibição aberta em modo somente leitura; gravação/alteração/exclusão restrita a `auth.uid() = user_id`.
 
 ---
 

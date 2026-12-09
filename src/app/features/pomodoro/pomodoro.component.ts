@@ -1,13 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { PomodoroMode } from '../../core/models/tasks.models';
+import { AuthService } from '../../core/services/auth.service';
 import { PomodoroService } from '../../core/services/pomodoro.service';
 import { TasksService } from '../../core/services/tasks.service';
 
 @Component({
   selector: 'app-pomodoro',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   template: `
     <section class="page-container">
       <header class="page-header">
@@ -30,6 +32,16 @@ import { TasksService } from '../../core/services/tasks.service';
         </div>
       </header>
 
+      @if (!canEdit()) {
+        <div class="alert alert-warning" role="status">
+          <i class="bi bi-eye"></i>
+          <div>
+            <strong>Modo somente leitura:</strong> esta tela é aberta para visualização do histórico Pomodoro.
+            <a routerLink="/auth" class="inline-login-link">Faça login</a> para iniciar ciclos ou registrar sessões.
+          </div>
+        </div>
+      }
+
       @if (pomodoro.error()) {
         <div class="alert alert-error" role="alert">
           <i class="bi bi-exclamation-circle-fill"></i>
@@ -51,24 +63,27 @@ import { TasksService } from '../../core/services/tasks.service';
             <button
               type="button"
               class="pill-btn"
+              [disabled]="!canEdit()"
               [class.pill-btn--active]="pomodoro.mode() === 'focus'"
-              (click)="pomodoro.setMode('focus')"
+              (click)="selectMode('focus')"
             >
               Foco ({{ pomodoro.focusMinutes() }}m)
             </button>
             <button
               type="button"
               class="pill-btn"
+              [disabled]="!canEdit()"
               [class.pill-btn--active]="pomodoro.mode() === 'short_break'"
-              (click)="pomodoro.setMode('short_break')"
+              (click)="selectMode('short_break')"
             >
               Pausa Curta ({{ pomodoro.shortBreakMinutes() }}m)
             </button>
             <button
               type="button"
               class="pill-btn"
+              [disabled]="!canEdit()"
               [class.pill-btn--active]="pomodoro.mode() === 'long_break'"
-              (click)="pomodoro.setMode('long_break')"
+              (click)="selectMode('long_break')"
             >
               Pausa Longa ({{ pomodoro.longBreakMinutes() }}m)
             </button>
@@ -86,112 +101,118 @@ import { TasksService } from '../../core/services/tasks.service';
             ></div>
           </div>
 
-          <div class="timer-controls">
-            @if (pomodoro.isRunning()) {
-              <button type="button" class="btn btn-secondary btn-lg" (click)="pomodoro.pause()">
-                <i class="bi bi-pause-fill"></i>
-                <span>Pausar</span>
-              </button>
-            } @else {
-              <button type="button" class="btn btn-primary btn-lg" (click)="pomodoro.start()">
-                <i class="bi bi-play-fill"></i>
-                <span>Iniciar</span>
-              </button>
-            }
-
-            <button type="button" class="btn btn-secondary" (click)="pomodoro.reset()">
-              <i class="bi bi-arrow-counterclockwise"></i>
-              <span>Reiniciar</span>
-            </button>
-
-            <button type="button" class="btn btn-income" (click)="pomodoro.finishCycle(true)">
-              <i class="bi bi-check2"></i>
-              <span>Concluir Ciclo</span>
-            </button>
-          </div>
-
-          <!-- Vínculo opcional com Tarefa -->
-          <div class="task-link-box">
-            <label class="form-label" for="pomodoro-task">
-              Tarefa vinculada (opcional)
-            </label>
-            <select
-              id="pomodoro-task"
-              class="form-control"
-              [ngModel]="pomodoro.linkedTaskId() ?? ''"
-              (ngModelChange)="pomodoro.linkedTaskId.set($event || null)"
-            >
-              <option value="">Sem tarefa vinculada (foco livre)</option>
-              @for (task of activeTasks(); track task.id) {
-                <option [value]="task.id">
-                  {{ task.is_high_priority ? '★ ' : '' }}{{ task.title }}
-                </option>
+          @if (canEdit()) {
+            <div class="timer-controls">
+              @if (pomodoro.isRunning()) {
+                <button type="button" class="btn btn-secondary btn-lg" (click)="pomodoro.pause()">
+                  <i class="bi bi-pause-fill"></i>
+                  <span>Pausar</span>
+                </button>
+              } @else {
+                <button type="button" class="btn btn-primary btn-lg" (click)="pomodoro.start()">
+                  <i class="bi bi-play-fill"></i>
+                  <span>Iniciar</span>
+                </button>
               }
-            </select>
 
-            @if (linkedTask(); as lt) {
-              <div class="linked-task-preview">
-                <div class="linked-task-head">
-                  <strong>{{ lt.title }}</strong>
-                  @if (lt.category) {
-                    <span class="cat-chip">
-                      <span class="cat-dot" [style.background-color]="lt.category.color"></span>
-                      {{ lt.category.name }}
-                    </span>
-                  }
-                </div>
-                @if (lt.notes) {
-                  <p>{{ lt.notes }}</p>
-                }
-              </div>
-            }
-          </div>
+              <button type="button" class="btn btn-secondary" (click)="pomodoro.reset()">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <span>Reiniciar</span>
+              </button>
 
-          <!-- Configuração de tempos -->
-          <details class="duration-settings">
-            <summary>Ajustar duração dos ciclos (minutos)</summary>
-            <div class="duration-grid">
-              <div class="form-group">
-                <label class="form-label" for="dur-focus">Foco</label>
-                <input
-                  id="dur-focus"
-                  type="number"
-                  min="1"
-                  max="120"
-                  class="form-control tabular-nums"
-                  [ngModel]="draftFocus()"
-                  (ngModelChange)="draftFocus.set(+$event)"
-                />
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="dur-short">Pausa Curta</label>
-                <input
-                  id="dur-short"
-                  type="number"
-                  min="1"
-                  max="60"
-                  class="form-control tabular-nums"
-                  [ngModel]="draftShort()"
-                  (ngModelChange)="draftShort.set(+$event)"
-                />
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="dur-long">Pausa Longa</label>
-                <input
-                  id="dur-long"
-                  type="number"
-                  min="1"
-                  max="60"
-                  class="form-control tabular-nums"
-                  [ngModel]="draftLong()"
-                  (ngModelChange)="draftLong.set(+$event)"
-                />
-              </div>
-              <button type="button" class="btn btn-secondary" (click)="applyDurations()">
-                Aplicar
+              <button type="button" class="btn btn-income" (click)="pomodoro.finishCycle(true)">
+                <i class="bi bi-check2"></i>
+                <span>Concluir Ciclo</span>
               </button>
             </div>
-          </details>
+
+            <!-- Vínculo opcional com Tarefa -->
+            <div class="task-link-box">
+              <label class="form-label" for="pomodoro-task">
+                Tarefa vinculada (opcional)
+              </label>
+              <select
+                id="pomodoro-task"
+                class="form-control"
+                [ngModel]="pomodoro.linkedTaskId() ?? ''"
+                (ngModelChange)="pomodoro.linkedTaskId.set($event || null)"
+              >
+                <option value="">Sem tarefa vinculada (foco livre)</option>
+                @for (task of activeTasks(); track task.id) {
+                  <option [value]="task.id">
+                    {{ task.is_high_priority ? '★ ' : '' }}{{ task.title }}
+                  </option>
+                }
+              </select>
+
+              @if (linkedTask(); as lt) {
+                <div class="linked-task-preview">
+                  <div class="linked-task-head">
+                    <strong>{{ lt.title }}</strong>
+                    @if (lt.category) {
+                      <span class="cat-chip">
+                        <span class="cat-dot" [style.background-color]="lt.category.color"></span>
+                        {{ lt.category.name }}
+                      </span>
+                    }
+                  </div>
+                  @if (lt.notes) {
+                    <p>{{ lt.notes }}</p>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Configuração de tempos -->
+            <details class="duration-settings">
+              <summary>Ajustar duração dos ciclos (minutos)</summary>
+              <div class="duration-grid">
+                <div class="form-group">
+                  <label class="form-label" for="dur-focus">Foco</label>
+                  <input
+                    id="dur-focus"
+                    type="number"
+                    min="1"
+                    max="120"
+                    class="form-control tabular-nums"
+                    [ngModel]="draftFocus()"
+                    (ngModelChange)="draftFocus.set(+$event)"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dur-short">Pausa Curta</label>
+                  <input
+                    id="dur-short"
+                    type="number"
+                    min="1"
+                    max="60"
+                    class="form-control tabular-nums"
+                    [ngModel]="draftShort()"
+                    (ngModelChange)="draftShort.set(+$event)"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dur-long">Pausa Longa</label>
+                  <input
+                    id="dur-long"
+                    type="number"
+                    min="1"
+                    max="60"
+                    class="form-control tabular-nums"
+                    [ngModel]="draftLong()"
+                    (ngModelChange)="draftLong.set(+$event)"
+                  />
+                </div>
+                <button type="button" class="btn btn-secondary" (click)="applyDurations()">
+                  Aplicar
+                </button>
+              </div>
+            </details>
+          } @else {
+            <p class="muted readonly-hint">
+              Controles do cronômetro desabilitados no modo somente leitura.
+            </p>
+          }
         </article>
 
         <!-- Histórico de Sessões -->
@@ -227,14 +248,16 @@ import { TasksService } from '../../core/services/tasks.service';
                       {{ s.completed_at | date: 'dd/MM/yyyy HH:mm' }}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    class="btn btn-danger-ghost btn-icon"
-                    aria-label="Excluir sessão"
-                    (click)="pomodoro.deleteSession(s.id)"
-                  >
-                    <i class="bi bi-trash3"></i>
-                  </button>
+                  @if (canEdit()) {
+                    <button
+                      type="button"
+                      class="btn btn-danger-ghost btn-icon"
+                      aria-label="Excluir sessão"
+                      (click)="pomodoro.deleteSession(s.id)"
+                    >
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  }
                 </li>
               }
             </ul>
@@ -442,6 +465,17 @@ import { TasksService } from '../../core/services/tasks.service';
       color: var(--text-secondary);
     }
 
+    .inline-login-link {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .readonly-hint {
+      font-size: 0.8125rem;
+      text-align: center;
+    }
+
     @media (max-width: 900px) {
       .pomodoro-grid {
         grid-template-columns: 1fr;
@@ -460,8 +494,11 @@ import { TasksService } from '../../core/services/tasks.service';
   `,
 })
 export class PomodoroComponent implements OnInit {
+  private readonly auth = inject(AuthService);
   readonly pomodoro = inject(PomodoroService);
   readonly tasksService = inject(TasksService);
+
+  readonly canEdit = this.auth.isAuthenticated;
 
   readonly draftFocus = signal<number>(this.pomodoro.focusMinutes());
   readonly draftShort = signal<number>(this.pomodoro.shortBreakMinutes());
@@ -493,7 +530,13 @@ export class PomodoroComponent implements OnInit {
     ]);
   }
 
+  selectMode(mode: PomodoroMode): void {
+    if (!this.canEdit()) return;
+    this.pomodoro.setMode(mode);
+  }
+
   applyDurations(): void {
+    if (!this.canEdit()) return;
     this.pomodoro.updateDurations(
       this.draftFocus(),
       this.draftShort(),
